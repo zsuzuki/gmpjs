@@ -62,11 +62,32 @@ final class SenderStore: ObservableObject {
     }
 
     func removeSelectedEndpoint() {
-        guard let index = selectedEndpointIndex else { return }
+        guard let selectedEndpointID else { return }
+        removeEndpoint(id: selectedEndpointID)
+    }
+
+    func duplicateEndpoint(id: HostEndpoint.ID) {
+        guard let index = endpoints.firstIndex(where: { $0.id == id }) else { return }
+        let source = endpoints[index]
+        let duplicate = HostEndpoint(
+            isEnabled: source.isEnabled,
+            hostname: source.hostname,
+            port: source.port,
+            apiPath: source.apiPath
+        )
+
+        endpoints.insert(duplicate, at: endpoints.index(after: index))
+        selectedEndpointID = duplicate.id
+    }
+
+    func removeEndpoint(id: HostEndpoint.ID) {
+        guard let index = endpoints.firstIndex(where: { $0.id == id }) else { return }
         endpoints.remove(at: index)
-        selectedEndpointID = endpoints.indices.contains(index)
-            ? endpoints[index].id
-            : endpoints.last?.id
+        if selectedEndpointID == id {
+            selectedEndpointID = endpoints.indices.contains(index)
+                ? endpoints[index].id
+                : endpoints.last?.id
+        }
     }
 
     func addPayloadItem() {

@@ -17,6 +17,19 @@ struct SidebarView: View {
                         .onTapGesture {
                             store.selectedEndpointID = endpoint.id
                         }
+                        .contextMenu {
+                            Button {
+                                store.duplicateEndpoint(id: endpoint.id)
+                            } label: {
+                                Label("Duplicate", systemImage: "plus.square.on.square")
+                            }
+
+                            Button(role: .destructive) {
+                                store.removeEndpoint(id: endpoint.id)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
                 } header: {
                     HStack {
