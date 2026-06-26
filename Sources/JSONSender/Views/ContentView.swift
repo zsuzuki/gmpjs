@@ -18,6 +18,22 @@ struct ContentView: View {
             .frame(minWidth: 680)
         }
         .toolbar {
+            ToolbarItemGroup {
+                Button {
+                    store.importSettings()
+                } label: {
+                    Label("Import Settings", systemImage: "square.and.arrow.down")
+                }
+                .help("Import settings")
+
+                Button {
+                    store.exportSettings()
+                } label: {
+                    Label("Export Settings", systemImage: "square.and.arrow.up")
+                }
+                .help("Export settings")
+            }
+
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     Task { await store.send() }

@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import UniformTypeIdentifiers
 
 @MainActor
 final class SenderStore: ObservableObject {
@@ -145,6 +147,57 @@ final class SenderStore: ObservableObject {
         }
     }
 
+    func importSettings() {
+        let panel = NSOpenPanel()
+        panel.title = "Import Settings"
+        panel.prompt = "Import"
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.json]
+
+        guard panel.runModal() == .OK, let fileURL = panel.url else { return }
+
+        do {
+            let settings = try settingsStore.load(from: fileURL)
+            apply(settings)
+            saveSettings()
+            resultText = JSONFormatter.prettyString(from: [
+                "status": "Settings imported",
+                "file": fileURL.path
+            ])
+        } catch {
+            resultText = JSONFormatter.prettyString(from: [
+                "error": "Could not import settings",
+                "detail": error.localizedDescription
+            ])
+        }
+    }
+
+    func exportSettings() {
+        let panel = NSSavePanel()
+        panel.title = "Export Settings"
+        panel.prompt = "Export"
+        panel.nameFieldStringValue = "JSONSender-settings.json"
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+
+        guard panel.runModal() == .OK, let fileURL = panel.url else { return }
+
+        do {
+            try settingsStore.save(currentSettings(), to: fileURL)
+            resultText = JSONFormatter.prettyString(from: [
+                "status": "Settings exported",
+                "file": fileURL.path
+            ])
+        } catch {
+            resultText = JSONFormatter.prettyString(from: [
+                "error": "Could not export settings",
+                "detail": error.localizedDescription
+            ])
+        }
+    }
+
     private func buildPayload() throws -> [String: Any] {
         var payload: [String: Any] = [:]
         ensureSelectedPayloadBody()
@@ -190,14 +243,7 @@ final class SenderStore: ObservableObject {
 
         do {
             guard let settings = try settingsStore.load() else { return }
-            endpoints = settings.endpoints.isEmpty ? endpoints : settings.endpoints
-            payloadBodies = settings.payloadBodies.isEmpty ? payloadBodies : settings.payloadBodies
-            selectedEndpointID = endpoints.contains { $0.id == settings.selectedEndpointID }
-                ? settings.selectedEndpointID
-                : endpoints.first?.id
-            selectedPayloadBodyID = payloadBodies.contains { $0.id == settings.selectedPayloadBodyID }
-                ? settings.selectedPayloadBodyID
-                : payloadBodies.first?.id
+            apply(settings)
         } catch {
             resultText = JSONFormatter.prettyString(from: [
                 "warning": "Could not load saved settings",
@@ -206,16 +252,34 @@ final class SenderStore: ObservableObject {
         }
     }
 
+    private func currentSettings() -> SenderSettings {
+        SenderSettings(
+            endpoints: endpoints,
+            selectedEndpointID: selectedEndpointID,
+            payloadBodies: payloadBodies,
+            selectedPayloadBodyID: selectedPayloadBodyID
+        )
+    }
+
+    private func apply(_ settings: SenderSettings) {
+        isLoadingSettings = true
+        defer { isLoadingSettings = false }
+
+        endpoints = settings.endpoints.isEmpty ? endpoints : settings.endpoints
+        payloadBodies = settings.payloadBodies.isEmpty ? payloadBodies : settings.payloadBodies
+        selectedEndpointID = endpoints.contains { $0.id == settings.selectedEndpointID }
+            ? settings.selectedEndpointID
+            : endpoints.first?.id
+        selectedPayloadBodyID = payloadBodies.contains { $0.id == settings.selectedPayloadBodyID }
+            ? settings.selectedPayloadBodyID
+            : payloadBodies.first?.id
+    }
+
     private func saveSettings() {
         guard !isLoadingSettings else { return }
 
         do {
-            try settingsStore.save(SenderSettings(
-                endpoints: endpoints,
-                selectedEndpointID: selectedEndpointID,
-                payloadBodies: payloadBodies,
-                selectedPayloadBodyID: selectedPayloadBodyID
-            ))
+            try settingsStore.save(currentSettings())
         } catch {
             resultText = JSONFormatter.prettyString(from: [
                 "warning": "Could not save settings",

@@ -20,6 +20,18 @@ struct JSONSenderApp: App {
         }
         .commands {
             CommandGroup(after: .newItem) {
+                Button("Import Settings...") {
+                    store.importSettings()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+                Button("Export Settings...") {
+                    store.exportSettings()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+
+                Divider()
+
                 Button("Send") {
                     Task { await store.send() }
                 }
