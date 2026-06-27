@@ -217,8 +217,7 @@ private struct PayloadValueInput: View {
             TextField("value", text: $item.stringValue)
                 .textFieldStyle(.roundedBorder)
         case .number:
-            TextField("0", text: $item.numberValue)
-                .textFieldStyle(.roundedBorder)
+            NumberValueInput(value: $item.numberValue)
         case .boolean:
             Picker("", selection: $item.boolValue) {
                 Text("true").tag(true)
@@ -228,5 +227,74 @@ private struct PayloadValueInput: View {
             .labelsHidden()
             .frame(width: 130)
         }
+    }
+}
+
+private struct NumberValueInput: View {
+    @Binding var value: String
+
+    private var canAdjust: Bool {
+        parsedValue != nil
+    }
+
+    private var parsedValue: Double? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let parsed = Double(trimmed), parsed.isFinite else {
+            return nil
+        }
+        return parsed
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button {
+                adjust(by: -1)
+            } label: {
+                Image(systemName: "minus")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!canAdjust)
+            .help("Subtract 1")
+            .accessibilityLabel("Subtract 1")
+
+            TextField("0", text: $value)
+                .textFieldStyle(.roundedBorder)
+
+            Button {
+                adjust(by: 1)
+            } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!canAdjust)
+            .help("Add 1")
+            .accessibilityLabel("Add 1")
+        }
+    }
+
+    private func adjust(by delta: Int64) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let intValue = Int64(trimmed), String(intValue) == trimmed {
+            let (adjusted, overflow) = intValue.addingReportingOverflow(delta)
+            guard !overflow else { return }
+            value = String(adjusted)
+            return
+        }
+
+        guard let parsedValue else { return }
+        value = format(parsedValue + Double(delta))
+    }
+
+    private func format(_ number: Double) -> String {
+        if number.rounded(.towardZero) == number,
+           number >= Double(Int64.min),
+           number <= Double(Int64.max) {
+            return String(Int64(number))
+        }
+
+        return String(number)
     }
 }
