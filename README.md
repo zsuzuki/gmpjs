@@ -6,7 +6,7 @@ JSONSender is a native macOS app for sending JSON payloads to one or more HTTP(S
 
 - Manage multiple target hosts.
 - Enable or disable each host independently.
-- Configure host name, port, and API path.
+- Configure protocol, host name, port, and API path.
 - Manage multiple JSON body presets with tabs.
 - Rename body tabs inline.
 - Add typed key-value fields:
@@ -60,7 +60,12 @@ Use **File > Import Settings...** to replace the current settings with a JSON se
 
 ## Notes
 
-When a host name does not include a scheme, JSONSender uses `https` for port `443` and `http` for other ports.
+Each host has a protocol setting:
+
+- **Auto** honors `http://` or `https://` in the host name. Without a scheme, it uses HTTPS for port `443` and HTTP for other ports.
+- **HTTPS** and **HTTP** explicitly select the protocol, including for custom ports.
+
+Settings saved by older versions are loaded in **Auto** mode.
 
 ## License
 

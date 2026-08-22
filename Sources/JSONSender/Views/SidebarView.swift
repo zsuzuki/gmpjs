@@ -75,6 +75,14 @@ struct SidebarView: View {
 
                 Toggle("Enabled", isOn: $store.endpoints[index].isEnabled)
 
+                Picker("Protocol", selection: $store.endpoints[index].scheme) {
+                    ForEach(ConnectionScheme.allCases) { scheme in
+                        Text(scheme.label).tag(scheme)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .help("Auto uses an entered URL scheme, or HTTPS for port 443")
+
                 TextField("Host name", text: $store.endpoints[index].hostname)
                     .textFieldStyle(.roundedBorder)
 
@@ -122,7 +130,7 @@ private struct EndpointRow: View {
                 Text(endpoint.hostname.isEmpty ? "Untitled host" : endpoint.hostname)
                     .lineLimit(1)
 
-                Text("\(endpoint.port)\(endpoint.apiPath)")
+                Text(endpointSummary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -131,5 +139,10 @@ private struct EndpointRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 3)
+    }
+
+    private var endpointSummary: String {
+        let scheme = endpoint.scheme == .automatic ? "Auto" : endpoint.scheme.label
+        return "\(scheme) · \(endpoint.port)\(endpoint.apiPath)"
     }
 }

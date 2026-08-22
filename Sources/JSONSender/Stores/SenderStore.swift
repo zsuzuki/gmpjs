@@ -71,6 +71,7 @@ final class SenderStore: ObservableObject {
         let source = endpoints[index]
         let duplicate = HostEndpoint(
             isEnabled: source.isEnabled,
+            scheme: source.scheme,
             hostname: source.hostname,
             port: source.port,
             apiPath: source.apiPath

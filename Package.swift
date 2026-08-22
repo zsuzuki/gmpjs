@@ -14,6 +14,11 @@ let package = Package(
         .executableTarget(
             name: "JSONSender",
             path: "Sources/JSONSender"
+        ),
+        .testTarget(
+            name: "JSONSenderTests",
+            dependencies: ["JSONSender"],
+            path: "Tests/JSONSenderTests"
         )
     ]
 )

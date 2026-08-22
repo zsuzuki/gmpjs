@@ -35,10 +35,20 @@ struct JSONRequestClient {
         }
     }
 
-    private func makeURL(from endpoint: HostEndpoint) throws -> URL {
+    func makeURL(from endpoint: HostEndpoint) throws -> URL {
         let trimmedHost = endpoint.hostname.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasScheme = trimmedHost.contains("://")
-        let defaultScheme = endpoint.port.trimmingCharacters(in: .whitespacesAndNewlines) == "443" ? "https" : "http"
+        let defaultScheme: String
+
+        switch endpoint.scheme {
+        case .automatic:
+            defaultScheme = endpoint.port.trimmingCharacters(in: .whitespacesAndNewlines) == "443"
+                ? ConnectionScheme.https.rawValue
+                : ConnectionScheme.http.rawValue
+        case .https, .http:
+            defaultScheme = endpoint.scheme.rawValue
+        }
+
         let baseString = hasScheme ? trimmedHost : "\(defaultScheme)://\(trimmedHost)"
 
         guard var components = URLComponents(string: baseString),
@@ -46,6 +56,10 @@ struct JSONRequestClient {
               components.scheme == "http" || components.scheme == "https"
         else {
             throw RequestBuildError.invalidHost(endpoint.hostname)
+        }
+
+        if endpoint.scheme != .automatic {
+            components.scheme = endpoint.scheme.rawValue
         }
 
         let trimmedPort = endpoint.port.trimmingCharacters(in: .whitespacesAndNewlines)
